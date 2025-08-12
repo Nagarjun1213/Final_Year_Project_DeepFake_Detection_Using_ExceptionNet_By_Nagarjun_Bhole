@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DeepFake Detection</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+    <style>
+        .result-real { color: green; font-weight: bold; }
+        .result-fake { color: red; font-weight: bold; }
+        .hidden { display: none; }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1 class="title">DeepFake Detection</h1>
+
+        <!-- Buttons for different detection modes -->
+        <div class="button-group">
+            <button type="button" onclick="showUploadSection('image')">Image Check</button>
+            <button type="button" onclick="showUploadSection('video')">Video Check</button>
+        </div>
+
+        <!-- File Upload Section (Hidden Initially) -->
+        <form id="uploadForm" action="{{ url_for('upload') }}" method="POST" enctype="multipart/form-data" class="hidden">
+            <div class="upload-section">
+                <label id="fileLabel" for="fileInput">Upload an image or video:</label>
+                <input type="file" id="fileInput" name="file" accept="image/*, video/*" required onchange="previewFile(event)">
+            </div>
+            <div id="preview"></div>
+            <button type="submit" class="btn">Detect DeepFake</button>
+        </form>
+
+        <!-- Result Section -->
+        <div id="result" class="result">
+            {% if result %}
+                <h3 class="{{ 'result-real' if result == 'Real' else 'result-fake' }}">
+                    Prediction: {{ result }}
+                </h3>
+                {% if confidence %}
+                    <p><strong>Confidence:</strong> {{ confidence }}%</p>
+                {% endif %}
+                {% if filetype == 'image' %}
+                    <img src="{{ url_for('static', filename='uploads/' + filename) }}" alt="Uploaded Image" style="max-width: 300px;">
+                {% elif filetype == 'video' %}
+                    <video width="300" controls>
+                        <source src="{{ url_for('static', filename='uploads/' + filename) }}" type="video/mp4">
+                    </video>
+                {% endif %}
+            {% else %}
+                <p>Prediction will appear here...</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <script>
+        function showUploadSection(type) {
+            document.getElementById("uploadForm").classList.remove("hidden");
+            document.getElementById("fileInput").accept = type === 'image' ? 'image/*' : 'video/*';
+            document.getElementById("fileLabel").innerText = type === 'image' ? "Upload an Image:" : "Upload a Video:";
+        }
+
+        function previewFile(event) {
+            var file = event.target.files[0];
+            var previewDiv = document.getElementById("preview");
+            previewDiv.innerHTML = "";
+
+            if (file) {
+                var reader = new FileReader();
+                reader.onload = function(e) {
+                    if (file.type.startsWith("image/")) {
+                        previewDiv.innerHTML = '<img src="' + e.target.result + '" width="300">';
+                    } else if (file.type.startsWith("video/")) {
+                        previewDiv.innerHTML = '<video width="300" controls><source src="' + e.target.result + '" type="video/mp4"></video>';
+                    }
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+    </script>
+</body>
+
+</html>
